@@ -184,7 +184,8 @@ mark.hl[data-c="y"]{background:var(--hl-y)} mark.hl[data-c="g"]{background:var(-
 .playing .play-btn .i-pause{display:block}
 .playing #viewTools .tool{opacity:.25;pointer-events:none}
 .narrow .bar-tools{width:100%;justify-content:space-between}
-.narrow .tool{width:auto;flex:1;min-width:48px}
+.narrow .tool{width:auto;flex:1;min-width:0}
+.narrow .tool span{font-size:10.5px}
 .narrow .bar-play{margin:0 auto}
 .narrow .bar{padding-top:16px}
 
@@ -239,7 +240,7 @@ textarea.field{min-height:200px;resize:vertical;font-size:16px;line-height:1.5}
 .menu-card button.danger{color:var(--danger)}
 
 /* toast */
-.toast{position:fixed;z-index:300;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:15.5px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);max-width:90vw}
+.toast{position:fixed;z-index:300;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:15.5px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);max-width:90vw;width:max-content}
 .toast button{color:var(--accent);font-weight:700;filter:brightness(.85)}
 .theme-light .toast button{color:#ffd277}
 .learn{font-size:20px;text-align:center;padding:30px 10px;color:var(--accent)}

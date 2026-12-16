@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.0.2';
+const APP_VERSION = '1.1.0';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -734,6 +734,16 @@ function deleteSegment() {
   if (curShow.segments.length) jumpTo(Math.min(i, curShow.segments.length - 1), false);
   toast(`הקטע "${g.title}" נמחק`, 'ביטול', undo);
 }
+function mergeSegment() {
+  const sec = caretSection(); const i = sec ? [...secs()].indexOf(sec) : currentIdx;
+  if (i <= 0) { toast('זה הקטע הראשון, אין קטע קודם לאחד איתו'); return; }
+  flushSave(); pushHistory();
+  const prev = curShow.segments[i - 1], cur = curShow.segments[i];
+  prev.html = (prev.html || '') + (cur.html || '');
+  curShow.segments.splice(i, 1); saveData(curShow); lastSaved = snap();
+  renderShow(); layoutReader(); jumpTo(i - 1, false);
+  toast(`"${cur.title}" אוחד עם "${prev.title}"`, 'ביטול', undo);
+}
 function splitSegment() {
   const s = getSelection(); const sec = caretSection();
   if (!sec || !s.rangeCount) { toast('שימו את הסמן בטקסט, במקום שבו יתחיל הקטע החדש'); return; }
@@ -847,10 +857,12 @@ $('#editBtn').onclick = enterEdit;
 $('#doneBtn').onclick = exitEdit;
 $('#undoBtn').onclick = undo;
 $('#redoBtn').onclick = redo;
-['undoBtn', 'redoBtn', 'splitBtn', 'delSegBtn'].forEach(id => $('#' + id).addEventListener('mousedown', e => e.preventDefault()));
+['undoBtn', 'redoBtn', 'splitBtn', 'mergeBtn', 'delSegBtn'].forEach(id => $('#' + id).addEventListener('mousedown', e => e.preventDefault()));
 $('#splitBtn').addEventListener('pointerdown', e => e.preventDefault());
 $('#splitBtn').onclick = splitSegment;
 $('#delSegBtn').onclick = deleteSegment;
+$('#mergeBtn').onclick = mergeSegment;
+$('#mergeBtn').addEventListener('pointerdown', e => e.preventDefault());
 $('#addSegBtn').onclick = addSegment;
 $('#backBtn').onclick = () => history.back();
 $('#newShowBtn').onclick = newShowDialog;
@@ -1054,5 +1066,14 @@ window.App = {
 setTheme(settings.theme);
 renderHome();
 history.replaceState({ v: 'home' }, '');
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => {}); }).catch(() => {});
+  // גרסה חדשה הותקנה – טוענים מחדש פעם אחת, רק כשלא באמצע הופעה
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    if (curShow || editing) { toast('יש גרסה חדשה. היא תיטען בפתיחה הבאה'); return; }
+    location.reload();
+  });
+}
 window.addEventListener('resize', () => { if (curShow) layoutReader(); });
