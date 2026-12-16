@@ -979,7 +979,7 @@ function settingsDialog() {
       <div class="row" style="margin:0"><button class="btn" id="sExport">ייצוא כל המופעים</button><button class="btn" id="sImport">ייבוא מקובץ</button></div></div>
     <div class="set-group"><h3>שלט Bluetooth</h3><div class="row" style="margin:0"><button class="btn" id="sRemote">הגדרת כפתורי שלט</button></div></div>
     <div class="row"><button class="btn primary" data-close>סגירה</button></div>
-    <p class="hint" style="margin-top:14px;text-align:center">גרסה ${APP_VERSION}</p>`);
+    <p class="hint" style="margin-top:14px;text-align:center">גרסה ${APP_VERSION} · <a href="privacy.html" target="_blank" style="color:inherit">פרטיות</a></p>`);
   const mark = () => {
     $$('#sTheme button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.theme));
     $$('#sSide button').forEach(b => b.classList.toggle('on', b.dataset.v === settings.listSide));
