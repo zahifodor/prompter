@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#121417">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>פרומפטר</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-dark">
+
+<!-- ========== מסך ראשי: רשימת מופעים ========== -->
+<section id="homeView" class="view active" aria-label="מופעים">
+  <header class="topbar">
+    <h1 class="app-title">המופעים שלי</h1>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="homeThemeBtn" aria-label="החלפת צבעים" title="החלפת צבעים">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" class="fill"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="הגדרות וגיבוי" title="הגדרות וגיבוי">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+  <div id="syncBadge" class="sync-badge" hidden></div>
+  <main id="showGrid" class="show-grid"></main>
+  <div id="homeEmpty" class="empty-state" hidden>
+    <p class="empty-title">עוד אין מופעים</p>
+    <p>לחצו על ＋ כדי ליצור מופע חדש ולהדביק אליו את הטקסט מגוגל קיפ.</p>
+  </div>
+  <button id="newShowBtn" class="fab" aria-label="מופע חדש">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    <span>מופע חדש</span>
+  </button>
+</section>
+
+<!-- ========== מסך מופע ========== -->
+<section id="showView" class="view" aria-label="מופע">
+  <header class="topbar show-topbar">
+    <button class="icon-btn" id="backBtn" aria-label="חזרה למופעים">
+      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <h1 class="show-title" id="showTitle"></h1>
+    <button class="icon-btn" id="showMenuBtn" aria-label="תפריט מופע">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" class="fill"/><circle cx="12" cy="12" r="1.6" class="fill"/><circle cx="12" cy="19" r="1.6" class="fill"/></svg>
+    </button>
+  </header>
+
+  <div class="show-body" id="showBody">
+    <aside id="segPanel" class="seg-panel">
+      <button id="panelToggle" class="panel-toggle" aria-label="פתיחת רשימת הקטעים">
+        <svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+      </button>
+      <div id="segScroll" class="seg-scroll">
+        <ol id="segList" class="seg-list"></ol>
+        <button id="addSegBtn" class="add-seg">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>קטע חדש</span>
+        </button>
+      </div>
+    </aside>
+    <div id="panelBackdrop" class="panel-backdrop"></div>
+
+    <main id="reader" class="reader">
+      <div id="scroller" class="scroller">
+        <div id="content" class="content"></div>
+      </div>
+      <div id="dimOverlay" class="dim-overlay"></div>
+      <div id="emptyShow" class="empty-state reader-empty" hidden>
+        <p class="empty-title">המופע ריק</p>
+        <p>אפשר להדביק טקסט מגוגל קיפ, או להוסיף קטע חדש.</p>
+        <button class="btn primary" id="emptyPasteBtn">הדבקת טקסט מקיפ</button>
+      </div>
+
+      <!-- סרגל תחתון: מצב קריאה -->
+      <div id="bar" class="bar">
+        <div class="bar-tools" id="viewTools">
+          <button class="tool" id="editBtn"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>עריכה</span></button>
+          <button class="tool" id="markerBtn"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h5l1.5-2.5"/><path d="M9 15l7-11 4 2.5-7 11z"/></svg><span>מרקר</span></button>
+          <button class="tool" id="fontBtn"><svg viewBox="0 0 24 24"><path d="M3 19l5-13 5 13M5 14h6"/><path d="M14 19l3.5-8 3.5 8M15 16.5h5"/></svg><span>גודל</span></button>
+          <button class="tool" id="invertBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" class="fill"/></svg><span>צבעים</span></button>
+          <button class="tool" id="dimBtn"><svg viewBox="0 0 24 24"><path d="M4 5h16" class="faint"/><path d="M4 10h16M4 14h16"/><path d="M4 19h16" class="faint"/></svg><span>מיקוד</span></button>
+        </div>
+        <div class="bar-tools" id="editTools" hidden>
+          <button class="tool accent" id="doneBtn"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>סיום</span></button>
+          <button class="tool" id="undoBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg><span>ביטול</span></button>
+          <button class="tool" id="redoBtn"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg><span>חזרה</span></button>
+          <button class="tool" id="markerBtn2"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h5l1.5-2.5"/><path d="M9 15l7-11 4 2.5-7 11z"/></svg><span>מרקר</span></button>
+          <button class="tool" id="splitBtn"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 17M8 16.5L20 7"/></svg><span>פיצול</span></button>
+          <button class="tool danger" id="delSegBtn"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>מחק קטע</span></button>
+        </div>
+        <div class="bar-play">
+          <div class="speed" id="speedBox" aria-label="מהירות גלילה">
+            <button class="speed-btn" id="slowerBtn" aria-label="לאט יותר"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+            <div class="speed-val"><b id="speedVal">7</b><small>מהירות</small></div>
+            <button class="speed-btn" id="fasterBtn" aria-label="מהר יותר"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+          </div>
+          <button class="play-btn" id="playBtn" aria-label="פליי">
+            <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5.5v13l11-6.5z" class="fill"/></svg>
+            <svg viewBox="0 0 24 24" class="i-pause"><rect x="6.5" y="5" width="4" height="14" rx="1" class="fill"/><rect x="13.5" y="5" width="4" height="14" rx="1" class="fill"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- חלונית גודל טקסט -->
+      <div id="fontPop" class="pop" hidden>
+        <button class="pop-btn" id="fontDown" aria-label="הקטנת טקסט"><span style="font-size:16px">א</span>−</button>
+        <div class="pop-val"><b id="fontVal">34</b><small>גודל</small></div>
+        <button class="pop-btn" id="fontUp" aria-label="הגדלת טקסט"><span style="font-size:24px">א</span>+</button>
+      </div>
+      <!-- חלונית צבעי מרקר -->
+      <div id="markerPop" class="pop marker-pop" hidden>
+        <button class="swatch" data-c="y" style="--c:#ffe066" aria-label="צהוב"></button>
+        <button class="swatch" data-c="g" style="--c:#8ce99a" aria-label="ירוק"></button>
+        <button class="swatch" data-c="p" style="--c:#ffa8c5" aria-label="ורוד"></button>
+        <button class="swatch" data-c="b" style="--c:#91d5ff" aria-label="כחול"></button>
+        <button class="swatch" data-c="o" style="--c:#ffc078" aria-label="כתום"></button>
+        <button class="swatch eraser" data-c="" aria-label="הסרת מרקר"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg></button>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ========== חלונות ========== -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="menu" class="menu" hidden></div>
+<div id="toast" class="toast" hidden><span id="toastText"></span><button id="toastAction" hidden></button></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="drive.js"></script>
+</body>
+</html>
