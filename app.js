@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -291,13 +291,14 @@ function renderContent() {
 }
 
 /* ---------- גאומטריה ---------- */
-let lineH = 52;
+let lineH = 52, bandPx = 160;
 function layoutReader() {
   const h = scroller.clientHeight;
   document.documentElement.style.setProperty('--half', Math.round(h / 2) + 'px');
   $('#dimOverlay').style.setProperty('--scroller-h', h + 'px');
   lineH = (curShow ? (curShow.fontSize || settings.fontSize) : settings.fontSize) * 1.55;
-  document.documentElement.style.setProperty('--band', Math.round(lineH * 3) + 'px');
+  bandPx = Math.round(Math.max(lineH * 3, h * 0.5)); // אזור בהיר: חצי מגובה המסך, לפחות 3 שורות
+  document.documentElement.style.setProperty('--band', bandPx + 'px');
   const wide = $('#showView').clientWidth >= 600;
   document.body.classList.toggle('narrow', !wide);
   document.body.classList.toggle('wide', wide);
@@ -320,7 +321,7 @@ function lastLineMid(i) {
   return (rc.top + rc.bottom) / 2 - sTop;
 }
 const centerY = () => scroller.clientHeight / 2;
-function startTarget(i) { return Math.max(0, textTop(i) - (centerY() - lineH * 1.5)); }
+function startTarget(i) { return Math.max(0, textTop(i) - (centerY() - bandPx / 2)); }
 function endTarget(i) { return lastLineMid(i) - centerY(); }
 function maxScroll() { return scroller.scrollHeight - scroller.clientHeight; }
 
