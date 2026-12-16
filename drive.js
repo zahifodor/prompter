@@ -35,6 +35,7 @@ const DriveSync = (() => {
     refreshBadge();
     if (enabled()) App.onChange(() => schedulePush());
   }
+  App.onHome && App.onHome(() => pull());
   // חייב להיקרא ישירות מלחיצה של המשתמש
   function connect(consent) {
     if (!tokenClient) { App.toast('החיבור לגוגל עדיין נטען, נסו שוב בעוד רגע'); return Promise.reject(); }
@@ -49,18 +50,11 @@ const DriveSync = (() => {
     if (!r.ok) throw new Error('http ' + r.status);
     return r;
   }
-  async function findFile() {
-    let id = localStorage.getItem(K.file);
-    if (id) {
-      try { await api(`/drive/v3/files/${id}?fields=id,trashed`).then(r => r.json()).then(f => { if (f.trashed) id = null; }); } catch (e) { if (e.message === 'auth') throw e; id = null; }
-    }
-    if (!id) {
-      const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
-      const j = await api(`/drive/v3/files?q=${q}&spaces=drive&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`).then(r => r.json());
-      id = j.files && j.files[0] ? j.files[0].id : null;
-    }
-    if (id) localStorage.setItem(K.file, id); else localStorage.removeItem(K.file);
-    return id;
+  // כל קבצי הגיבוי שהאפליקציה יצרה בדרייב של המשתמש, מהישן לחדש
+  async function listFiles() {
+    const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
+    const j = await api(`/drive/v3/files?q=${q}&spaces=drive&fields=files(id,createdTime)&orderBy=createdTime`).then(r => r.json());
+    return (j.files || []).map(f => f.id);
   }
   async function upload(id, body) {
     if (id) {
@@ -89,16 +83,28 @@ const DriveSync = (() => {
     if (busy || !hasToken()) return;
     busy = true; lastErr = ''; refreshBadge();
     try {
-      const id = await findFile();
-      let remote = { shows: [], deleted: {} };
-      if (id) { try { remote = await api(`/drive/v3/files/${id}?alt=media`).then(r => r.json()); } catch (e) { if (e.message === 'auth') throw e; } }
-      const merged = merge(App.getData(), remote);
+      const ids = await listFiles();
+      let merged = App.getData();
+      for (const id of ids) {
+        try { const remote = await api(`/drive/v3/files/${id}?alt=media`).then(r => r.json()); merged = merge(merged, remote); }
+        catch (e) { if (e.message === 'auth') throw e; }
+      }
       App.replaceData(merged);
-      await upload(id, JSON.stringify({ app: 'prompter', version: 1, saved: Date.now(), shows: merged.shows, deleted: merged.deleted }));
+      const body = JSON.stringify({ app: 'prompter', version: 1, saved: Date.now(), shows: merged.shows, deleted: merged.deleted });
+      const id = await upload(ids[0] || null, body);
+      localStorage.setItem(K.file, id);
+      // קבצים כפולים (אם שני מכשירים יצרו קובץ במקביל) – אוחדו, מעבירים לאשפה
+      for (const extra of ids.slice(1)) {
+        try { await api(`/drive/v3/files/${extra}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }); } catch {}
+      }
       localStorage.setItem(K.last, Date.now());
     } catch (e) { lastErr = e.message === 'auth' ? 'צריך להתחבר מחדש' : 'הסנכרון נכשל, ננסה שוב'; }
     busy = false; refreshBadge();
   }
+  // משיכת שינויים ממכשירים אחרים: בפתיחה, בחזרה לאפליקציה וכל דקה במסך הראשי
+  function pull() { if (enabled() && hasToken() && App.canSync()) sync(); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+  setInterval(pull, 60000);
   function schedulePush() {
     if (!enabled() || !hasToken()) { refreshBadge(); return; }
     clearTimeout(pushTimer); pushTimer = setTimeout(sync, 4000);

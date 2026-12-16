@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -21,7 +21,7 @@ if (!data.deleted) data.deleted = {};
 let settings = Object.assign({}, DEFAULT_SETTINGS, loadJSON(SET_KEY, {}));
 settings.keys = Object.assign({}, DEFAULT_SETTINGS.keys, settings.keys || {});
 
-const listeners = new Set();
+const listeners = new Set(), homeListeners = new Set();
 function saveData(touchedShow) {
   if (touchedShow) touchedShow.updated = Date.now();
   try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { toast('שגיאה בשמירה: אין מקום פנוי'); }
@@ -91,6 +91,7 @@ function closeShow() {
   showView('homeView');
   renderHome();
   releaseWakeLock();
+  homeListeners.forEach(f => f());
 }
 window.addEventListener('popstate', e => {
   if (afterPop) { const f = afterPop; afterPop = null; f(); return; }
@@ -1072,16 +1073,28 @@ function toast(text, actionLabel, action) {
 /* ===================== ממשק לסנכרון ===================== */
 window.App = {
   getData: () => data,
+  canSync: () => !playing && !editing,
+  onHome: f => homeListeners.add(f),
   onChange: f => listeners.add(f),
   toast: (...a) => toast(...a),
   replaceData(m) {
+    let reopen = null;
     if (curShow) {
       const i = m.shows.findIndex(s => s.id === curShow.id);
-      if (i >= 0) m.shows[i] = curShow; // לא מחליפים מופע פתוח באמצע עבודה
+      if (i >= 0 && m.shows[i] !== curShow) {
+        if (!editing && !playing && (m.shows[i].updated || 0) > (curShow.updated || 0)) reopen = m.shows[i]; // עדכון ממכשיר אחר
+        else m.shows[i] = curShow; // לא מחליפים מופע באמצע עבודה
+      }
     }
+    if (curShow && editing) flushSave();
     data.shows = m.shows; data.deleted = m.deleted;
     try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch {}
     if (!curShow) renderHome();
+    else if (reopen) {
+      const a = getAnchor(); curShow = reopen;
+      renderShow(); layoutReader(); if (a) { restoreAnchor(a); markCurrent(idxAtCenter(), true); }
+      $('#showTitle').textContent = curShow.title;
+    }
   },
 };
 
