@@ -147,10 +147,10 @@ mark.hl[data-c="y"]{background:var(--hl-y)} mark.hl[data-c="g"]{background:var(-
 .dim-overlay{position:absolute;left:0;right:0;top:0;height:var(--scroller-h,100%);pointer-events:none;opacity:0;transition:opacity .25s;
   background:linear-gradient(to bottom,
     rgba(var(--bg-rgb),.45) 0,
-    rgba(var(--bg-rgb),.45) calc(50% - var(--band)/2 - var(--fs)*.9),
-    rgba(var(--bg-rgb),0) calc(50% - var(--band)/2 + 2px),
-    rgba(var(--bg-rgb),0) calc(50% + var(--band)/2 - 2px),
-    rgba(var(--bg-rgb),.38) calc(50% + var(--band)/2 + var(--fs)*.9),
+    rgba(var(--bg-rgb),.45) calc(var(--band-top) - var(--fs)*.9),
+    rgba(var(--bg-rgb),0) calc(var(--band-top) + 2px),
+    rgba(var(--bg-rgb),0) calc(var(--band-bot) - 2px),
+    rgba(var(--bg-rgb),.38) calc(var(--band-bot) + var(--fs)*.9),
     rgba(var(--bg-rgb),.38) 100%)}
 .dim-on .dim-overlay{opacity:1}
 .editing .dim-overlay{opacity:0}

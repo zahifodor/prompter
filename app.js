@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -291,14 +291,17 @@ function renderContent() {
 }
 
 /* ---------- גאומטריה ---------- */
-let lineH = 52, bandPx = 160;
+let lineH = 52, bandTop = 90, bandBot = 500;
 function layoutReader() {
   const h = scroller.clientHeight;
   document.documentElement.style.setProperty('--half', Math.round(h / 2) + 'px');
   $('#dimOverlay').style.setProperty('--scroller-h', h + 'px');
   lineH = (curShow ? (curShow.fontSize || settings.fontSize) : settings.fontSize) * 1.55;
-  bandPx = Math.round(Math.max(lineH * 3, h * 0.5)); // אזור בהיר: חצי מגובה המסך, לפחות 3 שורות
-  document.documentElement.style.setProperty('--band', bandPx + 'px');
+  // אזור בהיר: מתחיל כשתי שורות מתחת לראש המסך ונגמר בכ־72% מהגובה (לפחות 3 שורות)
+  bandTop = Math.round(Math.min(lineH * 1.75, h * 0.3));
+  bandBot = Math.round(Math.max(h * 0.72, bandTop + lineH * 3, h / 2 + lineH));
+  document.documentElement.style.setProperty('--band-top', bandTop + 'px');
+  document.documentElement.style.setProperty('--band-bot', bandBot + 'px');
   const wide = $('#showView').clientWidth >= 600;
   document.body.classList.toggle('narrow', !wide);
   document.body.classList.toggle('wide', wide);
@@ -321,7 +324,7 @@ function lastLineMid(i) {
   return (rc.top + rc.bottom) / 2 - sTop;
 }
 const centerY = () => scroller.clientHeight / 2;
-function startTarget(i) { return Math.max(0, textTop(i) - (centerY() - bandPx / 2)); }
+function startTarget(i) { return Math.max(0, textTop(i) - bandTop); }
 function endTarget(i) { return lastLineMid(i) - centerY(); }
 function maxScroll() { return scroller.scrollHeight - scroller.clientHeight; }
 
@@ -329,7 +332,7 @@ function maxScroll() { return scroller.scrollHeight - scroller.clientHeight; }
 let currentIdx = 0, keepListScroll = false;
 function idxAtCenter() {
   const s = secs(); if (!s.length) return 0;
-  const y = scroller.scrollTop + centerY() + 2;
+  const y = scroller.scrollTop + Math.min(bandTop + lineH * 0.5, centerY()) + 2; // הקטע שבראש האזור המואר
   let idx = 0;
   for (let i = 0; i < s.length; i++) { if (yIn(s[i]) <= y) idx = i; else break; }
   return idx;
@@ -350,7 +353,7 @@ function markCurrent(i, force) {
 let scrollRaf = 0;
 scroller.addEventListener('scroll', () => {
   if (scrollRaf) return;
-  scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; markCurrent(idxAtCenter()); });
+  scrollRaf = requestAnimationFrame(() => { scrollRaf = 0; markCurrent(playing ? playIdx : endedAt != null ? endedAt : idxAtCenter()); });
 }, { passive: true });
 
 /* ---------- גלילה מונפשת (קפיצה לקטע) ---------- */
@@ -392,7 +395,7 @@ function play() {
     if (i >= curShow.segments.length - 1) { toast('זה סוף המופע'); return; }
     i++; target = endTarget(i);
   }
-  playIdx = i; stopAt = Math.min(target, maxScroll());
+  playIdx = i; stopAt = Math.min(target, maxScroll()); markCurrent(i);
   endedAt = null;
   playing = true; document.body.classList.add('playing');
   $('#playBtn').setAttribute('aria-label', 'עצירה');
@@ -451,7 +454,7 @@ function settle() {
     const next = startTarget(i + 1);
     if (y > end + 6 && y < next + lineH * 2.5) { endedAt = null; animateTo(next, 380); return; }
   }
-  if (Math.abs(y - end) > 6) endedAt = null;
+  if (Math.abs(y - end) > 6) { endedAt = null; markCurrent(idxAtCenter()); }
 }
 
 /* ---------- מהירות וגודל ---------- */
