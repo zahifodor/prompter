@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.2';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -990,7 +990,7 @@ function settingsDialog() {
   $('#sImport').onclick = importFile;
   $('#sRemote').onclick = remoteDialog;
   mark();
-  if (window.DriveSync) DriveSync.renderSettings($('#driveBox'));
+  if (typeof DriveSync !== 'undefined') DriveSync.renderSettings($('#driveBox'));
   else $('#driveBox').innerHTML = '<p class="hint">סנכרון אוטומטי לגוגל דרייב יופעל בקרוב.</p>';
 }
 
