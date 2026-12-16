@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 

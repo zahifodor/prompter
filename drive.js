@@ -4,8 +4,9 @@ const DriveSync = (() => {
   const CLIENT_ID = window.PROMPTER_GOOGLE_CLIENT_ID || '';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const FILE_NAME = 'פרומפטר - גיבוי אוטומטי.json';
-  const K = { on: 'prompter.drive.on', file: 'prompter.drive.fileId', last: 'prompter.drive.last' };
-  let token = null, tokenExp = 0, tokenClient = null, pendingResolve = null, pendingReject = null;
+  const K = { on: 'prompter.drive.on', file: 'prompter.drive.fileId', last: 'prompter.drive.last', tok: 'prompter.drive.tok', email: 'prompter.drive.email' };
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(K.tok)) || {}; } catch {}
+  let token = saved.t || null, tokenExp = saved.e || 0, tokenClient = null, pendingResolve = null, pendingReject = null;
   let busy = false, pushTimer = 0, lastErr = '';
   const enabled = () => localStorage.getItem(K.on) === '1';
   const configured = () => !!CLIENT_ID;
@@ -26,14 +27,14 @@ const DriveSync = (() => {
         client_id: CLIENT_ID, scope: SCOPE,
         callback: r => {
           if (r.error) { pendingReject && pendingReject(r); }
-          else { token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; pendingResolve && pendingResolve(token); }
+          else { token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000; localStorage.setItem(K.tok, JSON.stringify({ t: token, e: tokenExp })); pendingResolve && pendingResolve(token); rememberEmail(); }
           pendingResolve = pendingReject = null; refreshBadge();
         },
         error_callback: e => { pendingReject && pendingReject(e); pendingResolve = pendingReject = null; refreshBadge(); },
       });
     } catch { lastErr = 'אין חיבור לגוגל'; }
     refreshBadge();
-    if (enabled()) App.onChange(() => schedulePush());
+    if (enabled()) { App.onChange(() => schedulePush()); setTimeout(pull, 300); }
   }
   App.onHome && App.onHome(() => pull());
   // חייב להיקרא ישירות מלחיצה של המשתמש
@@ -41,15 +42,29 @@ const DriveSync = (() => {
     if (!tokenClient) { App.toast('החיבור לגוגל עדיין נטען, נסו שוב בעוד רגע'); return Promise.reject(); }
     return new Promise((res, rej) => {
       pendingResolve = res; pendingReject = rej;
-      tokenClient.requestAccessToken({ prompt: consent ? 'consent' : '' });
+      const hint = localStorage.getItem(K.email);
+      tokenClient.requestAccessToken(consent ? { prompt: 'consent' } : Object.assign({ prompt: '' }, hint ? { login_hint: hint } : {}));
     });
   }
   async function api(path, opts = {}) {
     const r = await fetch('https://www.googleapis.com' + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + token }, opts.headers || {}) }));
-    if (r.status === 401) { token = null; refreshBadge(); throw new Error('auth'); }
+    if (r.status === 401) { token = null; localStorage.removeItem(K.tok); refreshBadge(); throw new Error('auth'); }
     if (!r.ok) throw new Error('http ' + r.status);
     return r;
   }
+  // שומרים את כתובת החשבון כדי שהחיבור הבא ייעשה אוטומטית בלי לבחור חשבון
+  async function rememberEmail() {
+    try { const j = await api('/drive/v3/about?fields=user(emailAddress)').then(r => r.json()); if (j.user && j.user.emailAddress) localStorage.setItem(K.email, j.user.emailAddress); } catch {}
+  }
+  // חידוש חיבור אוטומטי: בנגיעה הראשונה במסך הראשי (גוגל דורש פעולה של המשתמש), לא בזמן מופע
+  let lastAuto = 0;
+  document.addEventListener('pointerup', () => {
+    if (!enabled() || hasToken() || !tokenClient || !navigator.onLine) return;
+    if (!document.getElementById('homeView').classList.contains('active')) return;
+    if (Date.now() - lastAuto < 5 * 60000) return;
+    lastAuto = Date.now();
+    connect(false).then(sync).catch(() => {});
+  }, true);
   // כל קבצי הגיבוי שהאפליקציה יצרה בדרייב של המשתמש, מהישן לחדש
   async function listFiles() {
     const q = encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);
@@ -138,7 +153,7 @@ const DriveSync = (() => {
     }
     box.innerHTML = `<p class="hint" id="dState">${lastErr || ago(+localStorage.getItem(K.last))}</p><div class="row" style="margin:0"><button class="btn" id="dNow">סנכרון עכשיו</button><button class="btn danger" id="dOff">ניתוק</button></div>`;
     box.querySelector('#dNow').onclick = () => (hasToken() ? Promise.resolve() : connect(false)).then(sync).then(() => renderSettings(box)).catch(() => {});
-    box.querySelector('#dOff').onclick = () => { localStorage.removeItem(K.on); token = null; try { google.accounts.oauth2.revoke && token && google.accounts.oauth2.revoke(token); } catch {} renderSettings(box); refreshBadge(); };
+    box.querySelector('#dOff').onclick = () => { localStorage.removeItem(K.on); localStorage.removeItem(K.tok); localStorage.removeItem(K.email); token = null; try { google.accounts.oauth2.revoke && token && google.accounts.oauth2.revoke(token); } catch {} renderSettings(box); refreshBadge(); };
   }
   setInterval(refreshBadge, 60000);
   return { init, renderSettings, sync, merge };
