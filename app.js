@@ -1,6 +1,6 @@
 'use strict';
 /* פרומפטר במה – אפליקציית PWA לקריין */
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const DATA_KEY = 'prompter.data.v1';
 const SET_KEY = 'prompter.settings.v1';
 
@@ -697,8 +697,31 @@ content.addEventListener('paste', e => {
   if (!editing) return;
   e.preventDefault();
   const text = (e.clipboardData || window.clipboardData).getData('text/plain');
-  if (e.target.closest && e.target.closest('.t-text')) document.execCommand('insertText', false, text.replace(/\s*\n\s*/g, ' '));
-  else document.execCommand('insertText', false, text);
+  const inTitle = !!(e.target.closest && e.target.closest('.t-text'));
+  const sec = e.target.closest && e.target.closest('.seg');
+  const plain = () => document.execCommand('insertText', false, inTitle ? text.replace(/\s*\n\s*/g, ' ') : text);
+  const lines = text.split(/\r?\n/).filter(l => l.trim()).length;
+  if (lines < 3 || !sec) { plain(); return; }
+  // טקסט ארוך – מציעים חלוקה לקטעים כמו ביצירת מופע
+  const sel = getSelection(); const range = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  const target = e.target.closest('[contenteditable]');
+  const i = [...secs()].indexOf(sec);
+  const seg = curShow.segments[i];
+  syncFromDom(sec);
+  const isEmpty = !(seg.html || '').replace(/<[^>]+>/g, '').trim() && (!seg.title || seg.title === 'קטע חדש' || inTitle);
+  openSheet(`<h2>הדבקת טקסט ארוך</h2><p class="hint">נראה שהדבקתם כמה קטעים. לחלק אותם לקטעים נפרדים, עם זיהוי כותרות אוטומטי?</p>
+    <div class="row"><button class="btn primary" id="psSplit">חלוקה לקטעים</button><button class="btn" id="psPlain">הדבקה כטקסט רגיל</button></div>`);
+  $('#psPlain').onclick = () => closeSheet(false, () => {
+    if (target) { target.focus(); if (range) { sel.removeAllRanges(); sel.addRange(range); } }
+    plain();
+  });
+  $('#psSplit').onclick = () => importPreview(text, segs => {
+    flushSave(); pushHistory();
+    if (isEmpty) curShow.segments.splice(i, 1, ...segs); else curShow.segments.splice(i + 1, 0, ...segs);
+    const first = isEmpty ? i : i + 1;
+    saveData(curShow); lastSaved = snap();
+    closeSheet(false, () => { renderShow(); layoutReader(); jumpTo(first, false); toast(`נוספו ${segs.length} קטעים`); });
+  });
 });
 content.addEventListener('focusin', e => {
   const sec = e.target.closest && e.target.closest('.seg'); if (!sec) return;
